@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operation Trinetra - Defense Convoy Route Optimization</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%2321808D'/%3E%3Cpath d='M30 30L70 50L30 70Z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+    <div id="app">
+        <!-- Loading Screen -->
+        <div id="loading-screen" class="loading-screen">
+            <div class="loading-content">
+                <div class="military-logo">⚡ TRINETRA</div>
+                <div class="loading-text">Initializing Defense Systems...</div>
+                <div class="loading-spinner"></div>
+            </div>
+        </div>
+
+        <!-- Toast Notification Container -->
+        <div id="toast-container" class="toast-container"></div>
+
+        <!-- Main Application Container -->
+        <div id="main-app" class="main-app hidden">
+            
+            <!-- Login Page -->
+            <div id="login-page" class="page active">
+                <div class="login-container">
+                    <div class="login-card">
+                        <div class="military-header">
+                            <div class="military-logo-large">⚡ OPERATION TRINETRA</div>
+                            <div class="military-subtitle">Defense Convoy Route Optimization System</div>
+                        </div>
+                        
+                        <form id="login-form" class="login-form">
+                            <div class="form-group">
+                                <label for="role" class="form-label">Access Level</label>
+                                <select id="role" name="role" class="form-control" required>
+                                    <option value="">Select Role</option>
+                                    <option value="Commander">Commander (Full Access)</option>
+                                    <option value="Operator">Operator (Monitor & Control)</option>
+                                    <option value="Analyst">Analyst (View & Report)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="username" class="form-label">Username</label>
+                                <input type="text" id="username" name="username" class="form-control" placeholder="Enter username" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="password" class="form-label">Password</label>
+                                <input type="password" id="password" name="password" class="form-control" placeholder="Enter password" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="remember" name="remember">
+                                    <span class="checkmark"></span>
+                                    Remember credentials
+                                </label>
+                            </div>
+                            
+                            <button type="submit" class="btn btn--primary btn--full-width login-btn">
+                                <span class="btn-text">AUTHENTICATE</span>
+                            </button>
+                        </form>
+                        
+                        <div class="demo-credentials">
+                            <div class="demo-title">Demo Credentials:</div>
+                            <div class="demo-item">Commander: commander1 / admin</div>
+                            <div class="demo-item">Operator: operator1 / operator</div>
+                            <div class="demo-item">Analyst: analyst1 / analyst</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Header -->
+            <header id="nav-header" class="nav-header hidden">
+                <div class="nav-container">
+                    <div class="nav-left">
+                        <div class="nav-logo">⚡ TRINETRA</div>
+                        <div class="nav-status">
+                            <span id="system-status" class="status status--success">OPERATIONAL</span>
+                        </div>
+                    </div>
+                    
+                    <nav class="nav-menu">
+                        <button class="nav-item active" data-page="dashboard">Dashboard</button>
+                        <button class="nav-item" data-page="route-planning">Route Planning</button>
+                        <button class="nav-item" data-page="convoy-monitoring">Live Monitoring</button>
+                        <button class="nav-item" data-page="threat-intelligence">Threat Intel</button>
+                        <button class="nav-item" data-page="alerts-emergency">Alerts</button>
+                        <button class="nav-item" data-page="mission-reports">Reports</button>
+                        <button class="nav-item" data-page="settings">Settings</button>
+                    </nav>
+                    
+                    <div class="nav-right">
+                        <span id="current-user" class="user-info">Commander</span>
+                        <button id="logout-btn" class="btn btn--outline btn--sm">Logout</button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Page -->
+            <div id="dashboard-page" class="page content-page">
+                <div class="page-header">
+                    <h1>Mission Command Dashboard</h1>
+                    <div class="page-actions">
+                        <button class="btn btn--primary" id="new-mission-btn">New Mission</button>
+                        <button class="btn btn--secondary" id="refresh-dashboard">Refresh</button>
+                    </div>
+                </div>
+                
+                <div class="dashboard-grid">
+                    <div class="card stats-card">
+                        <div class="card__body">
+                            <h3>Active Convoys</h3>
+                            <div class="stat-number" id="active-convoys-count">0</div>
+                            <div class="stat-status">
+                                <span class="status status--success">All Systems Go</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card stats-card">
+                        <div class="card__body">
+                            <h3>Current Threats</h3>
+                            <div class="stat-number" id="active-threats-count">0</div>
+                            <div class="threat-breakdown" id="threat-breakdown"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="card stats-card">
+                        <div class="card__body">
+                            <h3>System Health</h3>
+                            <div class="health-indicators">
+                                <div class="health-item">
+                                    <span>Communications</span>
+                                    <span class="status status--success">Online</span>
+                                </div>
+                                <div class="health-item">
+                                    <span>GPS</span>
+                                    <span class="status status--success">Active</span>
+                                </div>
+                                <div class="health-item">
+                                    <span>Sensors</span>
+                                    <span class="status status--warning">Partial</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card convoy-list-card">
+                        <div class="card__header">
+                            <h3>Active Convoys</h3>
+                        </div>
+                        <div class="card__body">
+                            <div id="convoy-list" class="convoy-list"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="card alerts-card">
+                        <div class="card__header">
+                            <h3>Recent Alerts</h3>
+                        </div>
+                        <div class="card__body">
+                            <div id="recent-alerts" class="alerts-list"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="card quick-actions-card">
+                        <div class="card__header">
+                            <h3>Quick Actions</h3>
+                        </div>
+                        <div class="card__body">
+                            <div class="quick-actions">
+                                <button class="btn btn--secondary btn--full-width" data-action="view-all-convoys">View All Convoys</button>
+                                <button class="btn btn--secondary btn--full-width" data-action="emergency-stop">Emergency Stop All</button>
+                                <button class="btn btn--secondary btn--full-width" data-action="add-threat">Add Test Threat</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Route Planning Page -->
+            <div id="route-planning-page" class="page content-page">
+                <div class="page-header">
+                    <h1>Route Planning</h1>
+                    <div class="page-actions">
+                        <button class="btn btn--primary" id="calculate-route">Calculate Route</button>
+                        <button class="btn btn--secondary" id="clear-route">Clear</button>
+                    </div>
+                </div>
+                
+                <div class="route-planning-container">
+                    <div class="route-controls">
+                        <div class="control-section">
+                            <h3>Mission Parameters</h3>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Route Mode</label>
+                                <select id="route-mode" class="form-control">
+                                    <option value="balance">Balanced (Recommended)</option>
+                                    <option value="stealth">Stealth (Avoid Major Roads)</option>
+                                    <option value="speed">Speed (Shortest Time)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Convoy Size</label>
+                                <select id="convoy-size" class="form-control">
+                                    <option value="small">Small (2-3 vehicles)</option>
+                                    <option value="medium">Medium (4-6 vehicles)</option>
+                                    <option value="large">Large (7+ vehicles)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Priority Level</label>
+                                <select id="priority-level" class="form-control">
+                                    <option value="routine">Routine</option>
+                                    <option value="urgent">Urgent</option>
+                                    <option value="critical">Critical</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="control-section">
+                            <h3>Route Information</h3>
+                            <div id="route-info" class="route-info">
+                                <div class="info-item">
+                                    <span>Distance:</span>
+                                    <span id="route-distance">--</span>
+                                </div>
+                                <div class="info-item">
+                                    <span>Est. Time:</span>
+                                    <span id="route-time">--</span>
+                                </div>
+                                <div class="info-item">
+                                    <span>Risk Level:</span>
+                                    <span id="route-risk" class="status">--</span>
+                                </div>
+                                <div class="info-item">
+                                    <span>Waypoints:</span>
+                                    <span id="route-waypoints">--</span>
+                                </div>
+                            </div>
+                            
+                            <button id="start-mission" class="btn btn--primary btn--full-width" disabled>
+                                Start Mission
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="map-container">
+                        <div id="route-map" class="map"></div>
+                        <div class="map-instructions">
+                            Click on the map to set start and destination points
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Convoy Monitoring Page -->
+            <div id="convoy-monitoring-page" class="page content-page">
+                <div class="page-header">
+                    <h1>Live Convoy Monitoring</h1>
+                    <div class="page-actions">
+                        <button class="btn btn--secondary" id="toggle-simulation">Start Simulation</button>
+                        <button class="btn btn--outline" id="refresh-monitoring">Refresh</button>
+                    </div>
+                </div>
+                
+                <div class="monitoring-container">
+                    <div class="monitoring-sidebar">
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>Active Convoys</h3>
+                            </div>
+                            <div class="card__body">
+                                <div id="monitoring-convoy-list" class="convoy-monitoring-list"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>Sensor Overlays</h3>
+                            </div>
+                            <div class="card__body">
+                                <div class="sensor-controls">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="thermal-overlay" checked>
+                                        <span class="checkmark"></span>
+                                        Thermal Sensors
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="motion-overlay" checked>
+                                        <span class="checkmark"></span>
+                                        Motion Detection
+                                    </label>
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="comm-overlay">
+                                        <span class="checkmark"></span>
+                                        Communication
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>Event Log</h3>
+                            </div>
+                            <div class="card__body">
+                                <div id="event-log" class="event-log"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="monitoring-main">
+                        <div id="monitoring-map" class="map"></div>
+                        
+                        <div class="convoy-details" id="convoy-details">
+                            <h4>Select a convoy to view details</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Threat Intelligence Page -->
+            <div id="threat-intelligence-page" class="page content-page">
+                <div class="page-header">
+                    <h1>Threat Intelligence</h1>
+                    <div class="page-actions">
+                        <button class="btn btn--primary" id="add-threat-btn">Add Threat</button>
+                        <button class="btn btn--secondary" id="refresh-threats">Refresh</button>
+                    </div>
+                </div>
+                
+                <div class="threat-container">
+                    <div class="threat-sidebar">
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>Active Threats</h3>
+                            </div>
+                            <div class="card__body">
+                                <div id="threat-list" class="threat-list"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>UAV Feeds</h3>
+                            </div>
+                            <div class="card__body">
+                                <div class="uav-feeds">
+                                    <div class="uav-feed">
+                                        <div class="feed-header">UAV-Alpha-1</div>
+                                        <div class="feed-placeholder">
+                                            <div class="feed-status">LIVE</div>
+                                            <div class="feed-coords">13.1527°N 80.3107°E</div>
+                                        </div>
+                                    </div>
+                                    <div class="uav-feed">
+                                        <div class="feed-header">UAV-Delta-2</div>
+                                        <div class="feed-placeholder">
+                                            <div class="feed-status">STANDBY</div>
+                                            <div class="feed-coords">13.0927°N 80.2607°E</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>Sensor Data</h3>
+                            </div>
+                            <div class="card__body">
+                                <div id="sensor-data" class="sensor-data"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="threat-main">
+                        <div id="threat-map" class="map"></div>
+                        
+                        <div class="threat-controls">
+                            <div class="control-group">
+                                <label class="form-label">Threat Filter</label>
+                                <select id="threat-filter" class="form-control">
+                                    <option value="all">All Threats</option>
+                                    <option value="IED">IED</option>
+                                    <option value="Ambush">Ambush</option>
+                                    <option value="Roadblock">Roadblock</option>
+                                </select>
+                            </div>
+                            
+                            <div class="control-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="heatmap-overlay" checked>
+                                    <span class="checkmark"></span>
+                                    Risk Heatmap
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alerts & Emergency Page -->
+            <div id="alerts-emergency-page" class="page content-page">
+                <div class="page-header">
+                    <h1>Alerts & Emergency Control</h1>
+                    <div class="page-actions">
+                        <button class="btn btn--primary emergency-btn" id="emergency-stop-all">EMERGENCY STOP</button>
+                        <button class="btn btn--outline" id="ack-all-alerts">Acknowledge All</button>
+                    </div>
+                </div>
+                
+                <div class="alerts-container">
+                    <div class="emergency-controls">
+                        <div class="card emergency-card">
+                            <div class="card__header">
+                                <h3>Emergency Actions</h3>
+                            </div>
+                            <div class="card__body">
+                                <div class="emergency-buttons">
+                                    <button class="btn btn--primary emergency-btn" id="reroute-all">
+                                        Reroute All Convoys
+                                    </button>
+                                    <button class="btn btn--primary emergency-btn" id="fallback-base">
+                                        Fallback to Base
+                                    </button>
+                                    <button class="btn btn--secondary" id="radio-silence">
+                                        Radio Silence
+                                    </button>
+                                    <button class="btn btn--outline" id="status-report">
+                                        Request Status
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card alert-stats">
+                            <div class="card__header">
+                                <h3>Alert Statistics</h3>
+                            </div>
+                            <div class="card__body">
+                                <div class="alert-counters">
+                                    <div class="counter critical">
+                                        <span class="count" id="critical-alerts">0</span>
+                                        <span class="label">Critical</span>
+                                    </div>
+                                    <div class="counter high">
+                                        <span class="count" id="high-alerts">0</span>
+                                        <span class="label">High</span>
+                                    </div>
+                                    <div class="counter medium">
+                                        <span class="count" id="medium-alerts">0</span>
+                                        <span class="label">Medium</span>
+                                    </div>
+                                    <div class="counter low">
+                                        <span class="count" id="low-alerts">0</span>
+                                        <span class="label">Low</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alerts-feed">
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>Live Alerts Feed</h3>
+                                <div class="alert-sound-indicator" id="sound-indicator">🔔</div>
+                            </div>
+                            <div class="card__body">
+                                <div id="alerts-feed" class="alerts-feed-content"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mission Reports Page -->
+            <div id="mission-reports-page" class="page content-page">
+                <div class="page-header">
+                    <h1>Mission Reports</h1>
+                    <div class="page-actions">
+                        <button class="btn btn--primary" id="export-reports">Export Reports</button>
+                        <button class="btn btn--secondary" id="generate-summary">Generate Summary</button>
+                    </div>
+                </div>
+                
+                <div class="reports-container">
+                    <div class="reports-filters">
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>Filter Reports</h3>
+                            </div>
+                            <div class="card__body">
+                                <div class="filter-controls">
+                                    <div class="form-group">
+                                        <label class="form-label">Date Range</label>
+                                        <input type="date" id="date-from" class="form-control">
+                                        <input type="date" id="date-to" class="form-control">
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label class="form-label">Status</label>
+                                        <select id="status-filter" class="form-control">
+                                            <option value="all">All Status</option>
+                                            <option value="Completed">Completed</option>
+                                            <option value="Failed">Failed</option>
+                                            <option value="Aborted">Aborted</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <button class="btn btn--secondary btn--full-width" id="apply-filters">
+                                        Apply Filters
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>Mission Statistics</h3>
+                            </div>
+                            <div class="card__body">
+                                <div class="mission-stats">
+                                    <div class="stat-item">
+                                        <span class="stat-label">Total Missions</span>
+                                        <span class="stat-value" id="total-missions">0</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Success Rate</span>
+                                        <span class="stat-value" id="success-rate">0%</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">Avg Duration</span>
+                                        <span class="stat-value" id="avg-duration">0h 0m</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="reports-main">
+                        <div class="card">
+                            <div class="card__header">
+                                <h3>Mission History</h3>
+                            </div>
+                            <div class="card__body">
+                                <div id="mission-reports-table" class="reports-table"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Page -->
+            <div id="settings-page" class="page content-page">
+                <div class="page-header">
+                    <h1>System Settings</h1>
+                    <div class="page-actions">
+                        <button class="btn btn--primary" id="save-settings">Save Settings</button>
+                        <button class="btn btn--outline" id="reset-settings">Reset to Default</button>
+                    </div>
+                </div>
+                
+                <div class="settings-container">
+                    <div class="settings-tabs">
+                        <button class="tab-btn active" data-tab="users">User Management</button>
+                        <button class="tab-btn" data-tab="sensors">Sensors</button>
+                        <button class="tab-btn" data-tab="map">Map Settings</button>
+                        <button class="tab-btn" data-tab="alerts">Alerts</button>
+                        <button class="tab-btn" data-tab="system">System</button>
+                    </div>
+                    
+                    <div class="settings-content">
+                        <!-- User Management Tab -->
+                        <div id="users-tab" class="tab-content active">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>User Management</h3>
+                                    <button class="btn btn--secondary btn--sm" id="add-user">Add User</button>
+                                </div>
+                                <div class="card__body">
+                                    <div id="users-table" class="users-table"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Sensors Tab -->
+                        <div id="sensors-tab" class="tab-content">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Sensor Configuration</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div class="sensor-settings">
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="thermal-enabled" checked>
+                                            <span class="checkmark"></span>
+                                            Thermal Imaging
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="motion-enabled" checked>
+                                            <span class="checkmark"></span>
+                                            Motion Detection
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="radar-enabled">
+                                            <span class="checkmark"></span>
+                                            Radar Tracking
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="acoustic-enabled">
+                                            <span class="checkmark"></span>
+                                            Acoustic Monitoring
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Map Settings Tab -->
+                        <div id="map-tab" class="tab-content">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Map Configuration</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div class="map-settings">
+                                        <div class="form-group">
+                                            <label class="form-label">Default Map Layer</label>
+                                            <select id="default-map-layer" class="form-control">
+                                                <option value="street">Street Map</option>
+                                                <option value="satellite">Satellite</option>
+                                                <option value="terrain">Terrain</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="show-grid" checked>
+                                            <span class="checkmark"></span>
+                                            Show Grid Lines
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="show-coordinates">
+                                            <span class="checkmark"></span>
+                                            Show Coordinates
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Alerts Tab -->
+                        <div id="alerts-tab" class="tab-content">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>Alert Settings</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div class="alert-settings">
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="sound-alerts" checked>
+                                            <span class="checkmark"></span>
+                                            Sound Alerts
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="visual-alerts" checked>
+                                            <span class="checkmark"></span>
+                                            Visual Alerts
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="email-alerts">
+                                            <span class="checkmark"></span>
+                                            Email Notifications
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- System Tab -->
+                        <div id="system-tab" class="tab-content">
+                            <div class="card">
+                                <div class="card__header">
+                                    <h3>System Settings</h3>
+                                </div>
+                                <div class="card__body">
+                                    <div class="system-settings">
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="offline-mode">
+                                            <span class="checkmark"></span>
+                                            Offline Mode
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="auto-backup" checked>
+                                            <span class="checkmark"></span>
+                                            Auto Backup
+                                        </label>
+                                        <label class="checkbox-label">
+                                            <input type="checkbox" id="debug-mode">
+                                            <span class="checkmark"></span>
+                                            Debug Mode
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Add Threat Modal -->
+    <div id="add-threat-modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add New Threat</h3>
+                <button class="modal-close" id="close-threat-modal">&times;</button>
+            </div>
+            <form id="add-threat-form" class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Threat Type</label>
+                    <select id="threat-type" class="form-control" required>
+                        <option value="IED">IED</option>
+                        <option value="Ambush">Ambush</option>
+                        <option value="Roadblock">Roadblock</option>
+                        <option value="Weather">Weather</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Severity</label>
+                    <select id="threat-severity" class="form-control" required>
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea id="threat-description" class="form-control" rows="3" placeholder="Threat description..."></textarea>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn btn--outline" id="cancel-threat">Cancel</button>
+                    <button type="submit" class="btn btn--primary">Add Threat</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
